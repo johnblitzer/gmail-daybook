@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gmail Daybook — Holiday Calendar from Your Inbox</title>
+  <meta name="theme-color" content="#143828" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #fbf8f3;
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(185, 28, 28, 0.07) 0%, transparent 42%),
+        radial-gradient(circle at 88% 0%, rgba(21, 128, 61, 0.08) 0%, transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(217, 119, 6, 0.05) 0%, transparent 50%);
+      color: #1c1917;
+    }
+
+    .font-festive {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    /* Christmas Light Strand */
+    .lights-bar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      width: 100%;
+      height: 44px;
+      background: linear-gradient(180deg, #0f291e 0%, #143828 72%, rgba(20, 56, 40, 0) 100%);
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .lights-strand {
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 8px;
+      position: relative;
+    }
+
+    .lights-wire {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 16px;
+      pointer-events: none;
+    }
+
+    .bulb-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-top: 6px;
+      transform-origin: top center;
+    }
+
+    .bulb-wrap:nth-child(odd) {
+      margin-top: 9px;
+      transform: rotate(-5deg);
+    }
+
+    .bulb-wrap:nth-child(even) {
+      margin-top: 6px;
+      transform: rotate(5deg);
+    }
+
+    .bulb-socket {
+      width: 7px;
+      height: 6px;
+      background: #1f2937;
+      border-radius: 2px 2px 1px 1px;
+      border-bottom: 1px solid #374151;
+    }
+
+    .bulb {
+      width: 11px;
+      height: 16px;
+      border-radius: 50% 50% 50% 50% / 38% 38% 62% 62%;
+      margin-top: -1px;
+      position: relative;
+      transition: opacity 250ms ease, box-shadow 250ms ease;
+    }
+
+    .bulb::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 3px;
+      height: 5px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .bulb-red {
+      background: #ef4444;
+      box-shadow: 0 0 10px 2px rgba(239, 68, 68, 0.85), 0 0 22px 4px rgba(239, 68, 68, 0.4);
+      animation: twinkleA 2.2s ease-in-out infinite;
+    }
+
+    .bulb-gold {
+      background: #fbbf24;
+      box-shadow: 0 0 10px 2px rgba(251, 191, 36, 0.85), 0 0 22px 4px rgba(251, 191, 36, 0.4);
+      animation: twinkleB 2.6s ease-in-out infinite;
+    }
+
+    .bulb-green {
+      background: #22c55e;
+      box-shadow: 0 0 10px 2px rgba(34, 197, 94, 0.85), 0 0 22px 4px rgba(34, 197, 94, 0.4);
+      animation: twinkleC 2.4s ease-in-out infinite;
+    }
+
+    .bulb-ice {
+      background: #38bdf8;
+      box-shadow: 0 0 10px 2px rgba(56, 189, 248, 0.85), 0 0 22px 4px rgba(56, 189, 248, 0.4);
+      animation: twinkleA 2.8s ease-in-out infinite 0.6s;
+    }
+
+    .bulb-warm {
+      background: #fef08a;
+      box-shadow: 0 0 10px 2px rgba(254, 240, 138, 0.9), 0 0 22px 4px rgba(250, 204, 21, 0.4);
+      animation: twinkleB 2.1s ease-in-out infinite 0.3s;
+    }
+
+    body.lights-off .bulb {
+      animation: none !important;
+      opacity: 0.32;
+      box-shadow: none !important;
+      filter: saturate(0.4);
+    }
+
+    @keyframes twinkleA {
+      0%, 100% { opacity: 1; filter: brightness(1.1); }
+      50% { opacity: 0.45; filter: brightness(0.8); }
+    }
+
+    @keyframes twinkleB {
+      0%, 100% { opacity: 0.5; filter: brightness(0.85); }
+      50% { opacity: 1; filter: brightness(1.15); }
+    }
+
+    @keyframes twinkleC {
+      0%, 100% { opacity: 0.95; filter: brightness(1.05); }
+      40% { opacity: 0.4; filter: brightness(0.75); }
+      75% { opacity: 1; filter: brightness(1.15); }
+    }
+
+    /* Subtle Falling Snowflakes */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .snowflake {
+      position: absolute;
+      top: -12px;
+      color: rgba(180, 198, 214, 0.55);
+      user-select: none;
+      animation: snowFall linear infinite;
+    }
+
+    body.lights-off .snow-layer {
+      opacity: 0.25;
+    }
+
+    @keyframes snowFall {
+      0% { transform: translateY(-10px) translateX(0px); opacity: 0; }
+      10% { opacity: 0.75; }
+      90% { opacity: 0.55; }
+      100% { transform: translateY(102vh) translateX(28px); opacity: 0; }
+    }
+
+    /* Calendar Day Cells */
+    .day-cell {
+      transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+      background-color: #ffffff;
+    }
+    .day-cell:hover {
+      background-color: #fef7ed;
+      border-color: #e7d5bc;
+    }
+    .day-cell.selected {
+      background-color: #fef2f2;
+      border-color: #b91c1c;
+      box-shadow: inset 0 0 0 1px #b91c1c;
+    }
+    .day-cell.today-cell:not(.selected) {
+      border-color: #15803d;
+      background-color: #f0fdf4;
+    }
+    .day-cell.xmas-cell:not(.selected) {
+      background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 100%);
+      border-color: #f59e0b;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background-color: #d6c7b2;
+      border-radius: 9999px;
+    }
+
+    /* Festive Card Accent */
+    .festive-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #e7ddd0;
+      box-shadow: 0 2px 10px rgba(28, 25, 23, 0.04);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased relative">
+  <!-- Twinkling Christmas Lights Strand -->
+  <div class="lights-bar" aria-hidden="true">
+    <svg class="lights-wire" viewBox="0 0 1400 18" preserveAspectRatio="none">
+      <path d="M0,4 Q70,15 140,4 T280,4 T420,4 T560,4 T700,4 T840,4 T980,4 T1120,4 T1260,4 T1400,4" fill="none" stroke="#0b1f16" stroke-width="2.5" />
+    </svg>
+    <div id="lightsStrand" class="lights-strand"></div>
+  </div>
+
+  <!-- Gentle Snowfall Background -->
+  <div id="snowLayer" class="snow-layer" aria-hidden="true"></div>
+
+  <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 pb-8 sm:pt-5 sm:pb-10">
+    <!-- Top Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-red-700 to-red-800 text-amber-100 flex items-center justify-center shadow-md ring-2 ring-amber-300/60 shrink-0 relative">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="16" y1="2" x2="16" y2="6"></line>
+            <line x1="8" y1="2" x2="8" y2="6"></line>
+            <line x1="3" y1="10" x2="21" y2="10"></line>
+          </svg>
+          <span class="absolute -top-1.5 -right-1.5 text-xs leading-none" aria-hidden="true">🎄</span>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-festive text-2xl sm:text-3xl font-bold tracking-tight text-emerald-950">Gmail Daybook</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-red-50 text-red-700 border border-red-200/80">
+              Holiday Edition
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-stone-500">Private Google Drive sync &middot; Sign in with Google to view your schedule</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnGoogleAuth" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-amber-50 text-emerald-950 border border-emerald-300 text-xs sm:text-sm font-semibold shadow-sm transition">
+          <span id="authBtnLabel">Sign in with Google</span>
+        </button>
+        <button id="btnSignOut" type="button" class="hidden inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 text-xs sm:text-sm font-medium transition" title="Sign out and clear local cache">
+          Sign out
+        </button>
+        <button id="btnToggleLights" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-900 hover:bg-emerald-950 text-amber-200 text-xs sm:text-sm font-medium shadow-sm transition" title="Toggle Christmas lights">
+          <span id="lightsToggleDot" class="w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_6px_#fcd34d]"></span>
+          <span id="lightsToggleLabel">Lights On</span>
+        </button>
+        <button id="btnAddEvent" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-sm font-medium shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          Add Event
+        </button>
+        <button id="btnExportIcs" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-amber-50/70 text-stone-700 border border-stone-200 text-sm font-medium shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          Export .ics
+        </button>
+      </div>
+    </header>
+
+    <!-- Private Google OAuth Sign-In Gate -->
+    <section id="authGate" class="festive-card rounded-2xl p-5 sm:p-6 mb-6 border-2 border-emerald-800/20">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-800">
+            <span>🔒</span> Private Calendar
+          </div>
+          <h2 class="font-festive text-xl font-bold text-emerald-950">Sign in with Google to load your schedule</h2>
+          <p id="authStatusMsg" class="text-xs sm:text-sm text-stone-600">
+            Your events are stored privately in your Google Drive—no personal data is hosted on GitHub.
+          </p>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
+          <button id="btnGateSignIn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-sm font-semibold shadow-sm transition">
+            Sign in with Google
+          </button>
+          <button id="btnToggleClientConfig" type="button" class="px-3 py-2.5 rounded-xl border border-stone-200 hover:bg-stone-50 text-xs font-medium text-stone-600 transition">
+            OAuth Client ID
+          </button>
+        </div>
+      </div>
+      <div id="clientConfigBox" class="hidden mt-4 pt-4 border-t border-stone-200/80 flex flex-col sm:flex-row gap-2">
+        <input
+          id="inputOAuthClientId"
+          type="text"
+          placeholder="Paste your Google Cloud OAuth 2.0 Web Client ID (ends in .apps.googleusercontent.com)"
+          class="flex-1 px-3 py-2 text-xs sm:text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-emerald-600/25 focus:border-emerald-700 bg-white"
+        />
+        <button id="btnSaveClientId" type="button" class="px-4 py-2 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs sm:text-sm font-semibold transition shrink-0">
+          Save Client ID
+        </button>
+      </div>
+    </section>
+
+    <div id="appContent" class="hidden">
+    <!-- Search & Category Filters -->
+    <section class="festive-card rounded-2xl p-3.5 sm:p-4 mb-6">
+      <div class="flex flex-col md:flex-row md:items-center gap-3 justify-between">
+        <div class="relative flex-1 max-w-md">
+          <svg class="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Search events, places, or email subjects..."
+            class="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600 bg-stone-50/70"
+          />
+          <button id="btnClearSearch" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 text-xs font-medium" aria-label="Clear search">&times;</button>
+        </div>
+
+        <div id="categoryFilters" class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter by category">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Two-Column Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Calendar -->
+      <section class="lg:col-span-7 festive-card rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+        <div class="h-1 w-full bg-gradient-to-r from-red-700 via-amber-400 to-emerald-700 absolute top-0 left-0"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pt-1">
+          <div class="flex items-center gap-2">
+            <h2 id="monthLabel" class="font-festive text-xl sm:text-2xl font-bold text-emerald-950">December 2026</h2>
+            <span id="monthEventCount" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80">0 events</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnPrevMonth" type="button" class="p-2 rounded-lg border border-stone-200 hover:bg-amber-50 text-stone-700 transition" aria-label="Previous month">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <button id="btnToday" type="button" class="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50/60 hover:bg-emerald-100/70 text-xs sm:text-sm font-semibold text-emerald-900 transition">Today</button>
+            <button id="btnNextMonth" type="button" class="p-2 rounded-lg border border-stone-200 hover:bg-amber-50 text-stone-700 transition" aria-label="Next month">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Month Jump Pills -->
+        <div id="quickMonthJumps" class="flex flex-wrap items-center gap-1.5 mb-4">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 gap-1 sm:gap-1.5 mb-1.5 text-center">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-red-700/70 py-1">Sun</div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 py-1">Mon</div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 py-1">Tue</div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 py-1">Wed</div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 py-1">Thu</div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-stone-400 py-1">Fri</div>
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-emerald-700/70 py-1">Sat</div>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div id="calendarGrid" class="grid grid-cols-7 gap-1 sm:gap-1.5">
+          <!-- Rendered by JS -->
+        </div>
+
+        <!-- Legend -->
+        <div class="mt-4 pt-3.5 border-t border-stone-100 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>Travel</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-red-600"></span>School</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Sports</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>Delivery</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>Deadline</span>
+          </div>
+          <span class="text-[11px] text-stone-400">Click any day to inspect</span>
+        </div>
+      </section>
+
+      <!-- Right: Selected Day / Upcoming Panel -->
+      <aside class="lg:col-span-5 festive-card rounded-2xl flex flex-col overflow-hidden relative">
+        <div class="h-1 w-full bg-gradient-to-r from-emerald-700 via-amber-400 to-red-700"></div>
+
+        <!-- Panel Tabs -->
+        <div class="flex items-center justify-between border-b border-stone-200 px-4 pt-3 bg-stone-50/70">
+          <div class="flex items-center gap-1">
+            <button id="tabDay" type="button" class="px-3.5 py-2 text-sm font-semibold border-b-2 border-red-700 text-red-800 transition">Selected Day</button>
+            <button id="tabUpcoming" type="button" class="px-3.5 py-2 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 transition">All Upcoming</button>
+          </div>
+          <button id="btnCopyDay" type="button" class="mb-1.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium text-stone-600 hover:bg-stone-200/70 transition" title="Copy selected day summary">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            Copy
+          </button>
+        </div>
+
+        <!-- Day Header Banner -->
+        <div id="panelHeader" class="px-5 py-4 border-b border-stone-100 bg-white">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <p id="selectedWeekday" class="text-xs font-semibold uppercase tracking-wider text-red-700">Saturday</p>
+              <h3 id="selectedDateHeading" class="font-festive text-xl font-bold text-emerald-950">December 19, 2026</h3>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="btnPrevDay" type="button" class="p-1.5 rounded-lg border border-stone-200 hover:bg-amber-50 text-stone-600" aria-label="Previous day">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <button id="btnNextDay" type="button" class="p-1.5 rounded-lg border border-stone-200 hover:bg-amber-50 text-stone-600" aria-label="Next day">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+          </div>
+          <p id="selectedDateSub" class="text-xs text-stone-500 mt-1">1 item scheduled</p>
+        </div>
+
+        <!-- Event List -->
+        <div id="eventListContainer" class="p-4 sm:p-5 space-y-3 max-h-[560px] overflow-y-auto scrollbar-thin">
+          <!-- Rendered by JS -->
+        </div>
+      </aside>
+    </main>
+    </div>
+  </div>
+
+  <!-- Add Event Modal -->
+  <div id="addEventModal" class="hidden fixed inset-0 z-50 bg-emerald-950/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-md overflow-hidden">
+      <div class="h-1 w-full bg-gradient-to-r from-red-700 via-amber-400 to-emerald-700"></div>
+      <div class="flex items-center justify-between px-5 py-4 border-b border-stone-100">
+        <h3 class="font-festive text-lg font-bold text-emerald-950">Add Custom Event</h3>
+        <button id="btnCloseModal" type="button" class="text-stone-400 hover:text-stone-600 text-xl leading-none" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="addEventForm" class="p-5 space-y-3.5">
+        <div>
+          <label for="inputTitle" class="block text-xs font-semibold text-stone-700 mb-1">Event Title</label>
+          <input id="inputTitle" type="text" required placeholder="e.g., Holiday Dinner" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputStartDate" class="block text-xs font-semibold text-stone-700 mb-1">Start Date</label>
+            <input id="inputStartDate" type="date" required class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600" />
+          </div>
+          <div>
+            <label for="inputEndDate" class="block text-xs font-semibold text-stone-700 mb-1">End Date</label>
+            <input id="inputEndDate" type="date" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="inputTime" class="block text-xs font-semibold text-stone-700 mb-1">Time</label>
+            <input id="inputTime" type="text" placeholder="e.g., 3:00 PM or All day" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600" />
+          </div>
+          <div>
+            <label for="inputCategory" class="block text-xs font-semibold text-stone-700 mb-1">Category</label>
+            <select id="inputCategory" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 bg-white focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600">
+              <option value="school">School</option>
+              <option value="travel">Travel</option>
+              <option value="sports">Sports</option>
+              <option value="delivery">Delivery</option>
+              <option value="deadline">Deadline</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="inputLocation" class="block text-xs font-semibold text-stone-700 mb-1">Location (optional)</label>
+          <input id="inputLocation" type="text" placeholder="e.g., Mountain View, CA" class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600" />
+        </div>
+        <div>
+          <label for="inputDetails" class="block text-xs font-semibold text-stone-700 mb-1">Notes</label>
+          <textarea id="inputDetails" rows="2" placeholder="Additional details..." class="w-full px-3 py-2 text-sm rounded-lg border border-stone-200 focus:outline-none focus:ring-2 focus:ring-red-600/25 focus:border-red-600"></textarea>
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button id="btnCancelModal" type="button" class="px-3.5 py-2 rounded-lg text-sm font-medium text-stone-600 hover:bg-stone-100 transition">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-700 hover:bg-red-800 text-white shadow-sm transition">Save Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-emerald-950 text-amber-100 border border-amber-400/30 text-sm font-medium shadow-lg"></div>
+
+  <script>
+    const TODAY_STR = '2026-12-19';
+    const CHRISTMAS_STR = '2026-12-25';
+    const STORAGE_KEY = 'gmail_daybook_custom_events_v1';
+
+    const CATEGORIES = {
+      all:      { label: 'All',      dot: 'bg-stone-400',   badge: 'bg-stone-100 text-stone-700 border-stone-200' },
+      travel:   { label: 'Travel',   dot: 'bg-sky-500',     badge: 'bg-sky-50 text-sky-700 border-sky-200' },
+      school:   { label: 'School',   dot: 'bg-red-600',     badge: 'bg-red-50 text-red-700 border-red-200' },
+      sports:   { label: 'Sports',   dot: 'bg-emerald-600', badge: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
+      delivery: { label: 'Delivery', dot: 'bg-amber-500',   badge: 'bg-amber-50 text-amber-800 border-amber-200' },
+      deadline: { label: 'Deadline', dot: 'bg-rose-600',    badge: 'bg-rose-50 text-rose-700 border-rose-200' }
+    };
+
+    const DRIVE_FILE_ID = '1h2u_REL2IbK5WZkxxS3RWZo-2VmRGgTX';
+    const DEFAULT_OAUTH_CLIENT_ID = '353003481249-uok7jfqo7bi5vntpagvfsmiun7ta4qdf.apps.googleusercontent.com';
+    const CLIENT_ID_STORAGE_KEY = 'gmail_daybook_oauth_client_id_v1';
+    const TOKEN_STORAGE_KEY = 'gmail_daybook_oauth_token_v1';
+    const EVENTS_CACHE_KEY = 'gmail_daybook_drive_cache_v1';
+    const GMAIL_EVENTS = [];
+
+    const QUICK_MONTHS = [
+      { label: 'Dec 2026', year: 2026, month: 11 },
+      { label: 'Jan 2027', year: 2027, month: 0 },
+      { label: 'Feb 2027', year: 2027, month: 1 },
+      { label: 'Mar 2027', year: 2027, month: 2 },
+      { label: 'Apr 2027', year: 2027, month: 3 }
+    ];
+
+    const state = {
+      viewYear: 2026,
+      viewMonth: 11,
+      selectedDate: TODAY_STR,
+      activeCategory: 'all',
+      searchQuery: '',
+      panelTab: 'day',
+      lightsOn: true,
+      events: []
+    };
+
+    function renderChristmasLights() {
+      const strand = document.getElementById('lightsStrand');
+      const colors = ['bulb-red', 'bulb-gold', 'bulb-green', 'bulb-ice', 'bulb-warm'];
+      const count = 28;
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        const cls = colors[i % colors.length];
+        const delay = ((i * 0.23) % 1.9).toFixed(2);
+        html += `
+          <div class="bulb-wrap">
+            <div class="bulb-socket"></div>
+            <div class="bulb ${cls}" style="animation-delay:${delay}s;"></div>
+          </div>
+        `;
+      }
+      strand.innerHTML = html;
+    }
+
+    function renderSnowflakes() {
+      const layer = document.getElementById('snowLayer');
+      const flakes = ['❄', '❅', '•', '✦'];
+      let html = '';
+      for (let i = 0; i < 22; i++) {
+        const left = ((i * 4.7) % 98 + 1).toFixed(1);
+        const size = (10 + (i % 4) * 3);
+        const duration = (12 + (i % 6) * 2.8).toFixed(1);
+        const delay = (-1 * ((i * 1.9) % 14)).toFixed(1);
+        const glyph = flakes[i % flakes.length];
+        html += `<span class="snowflake" style="left:${left}%;font-size:${size}px;animation-duration:${duration}s;animation-delay:${delay}s;">${glyph}</span>`;
+      }
+      layer.innerHTML = html;
+    }
+
+
+    let driveEvents = [];
+    let oauthAccessToken = null;
+    let tokenExpiresAt = 0;
+    let tokenClient = null;
+    let autoSyncTimer = null;
+    let lastSyncAt = 0;
+    let lastFileModifiedTime = null;
+    let isSyncing = false;
+    const AUTO_SYNC_INTERVAL_MS = 15 * 60 * 1000;
+    const VISIBILITY_SYNC_DEBOUNCE_MS = 2 * 60 * 1000;
+
+    function stopAutoSync() {
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+    }
+
+    function startAutoSync() {
+      stopAutoSync();
+      autoSyncTimer = setInterval(() => {
+        if (document.visibilityState !== 'visible') return;
+        if (!oauthAccessToken) {
+          stopAutoSync();
+          return;
+        }
+        if (tokenExpiresAt && Date.now() >= tokenExpiresAt - 60000) {
+          oauthAccessToken = null;
+          tokenExpiresAt = 0;
+          clearCachedToken();
+          stopAutoSync();
+          const label = document.getElementById('authBtnLabel');
+          if (label) label.textContent = '↻ Sign in to sync';
+          return;
+        }
+        fetchDriveEvents(oauthAccessToken, { silent: true });
+      }, AUTO_SYNC_INTERVAL_MS);
+    }
+
+    function getOAuthClientId() {
+      if (DEFAULT_OAUTH_CLIENT_ID) return DEFAULT_OAUTH_CLIENT_ID;
+      try {
+        return (localStorage.getItem(CLIENT_ID_STORAGE_KEY) || '').trim();
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function setAuthStatus(msg, isError) {
+      const el = document.getElementById('authStatusMsg');
+      if (!el) return;
+      el.textContent = msg;
+      el.className = isError
+        ? 'text-xs sm:text-sm text-red-700 font-medium'
+        : 'text-xs sm:text-sm text-stone-600';
+    }
+
+    function saveCachedToken(token, expiresAt) {
+      try {
+        localStorage.setItem(TOKEN_STORAGE_KEY, JSON.stringify({ accessToken: token, expiresAt }));
+      } catch (e) {}
+    }
+
+    function clearCachedToken() {
+      try {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch (e) {}
+    }
+
+    function restoreCachedToken() {
+      try {
+        const raw = localStorage.getItem(TOKEN_STORAGE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.accessToken && Number(parsed.expiresAt) > Date.now() + 60000) {
+          return parsed;
+        }
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      } catch (e) {}
+      return null;
+    }
+
+    function saveCachedDriveEvents(events, syncTime, modTime) {
+      try {
+        localStorage.setItem(EVENTS_CACHE_KEY, JSON.stringify({
+          events,
+          lastSyncAt: syncTime,
+          modifiedTime: modTime || null
+        }));
+      } catch (e) {}
+    }
+
+    function clearCachedDriveEvents() {
+      try {
+        localStorage.removeItem(EVENTS_CACHE_KEY);
+      } catch (e) {}
+    }
+
+    function restoreCachedDriveEvents() {
+      try {
+        const raw = localStorage.getItem(EVENTS_CACHE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.events) && parsed.events.length > 0) {
+          driveEvents = parsed.events;
+          lastSyncAt = Number(parsed.lastSyncAt) || 0;
+          lastFileModifiedTime = parsed.modifiedTime || null;
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function signOutAndClearCache() {
+      stopAutoSync();
+      oauthAccessToken = null;
+      tokenExpiresAt = 0;
+      driveEvents = [];
+      lastSyncAt = 0;
+      lastFileModifiedTime = null;
+      clearCachedToken();
+      clearCachedDriveEvents();
+      loadEvents();
+      renderAll();
+      updateAuthUI(false);
+      setAuthStatus('Signed out. Sign in with Google to load your private calendar.', false);
+      showToast('Signed out and cleared local cache');
+    }
+
+    function updateAuthUI(unlocked) {
+      const gate = document.getElementById('authGate');
+      const appContent = document.getElementById('appContent');
+      const label = document.getElementById('authBtnLabel');
+      const signOutBtn = document.getElementById('btnSignOut');
+      const hasValidToken = Boolean(oauthAccessToken && (!tokenExpiresAt || Date.now() < tokenExpiresAt - 60000));
+      if (unlocked) {
+        gate.classList.add('hidden');
+        if (appContent) appContent.classList.remove('hidden');
+        if (signOutBtn) signOutBtn.classList.remove('hidden');
+        label.textContent = hasValidToken ? '↻ Sync Drive' : '↻ Sign in to sync';
+      } else {
+        gate.classList.remove('hidden');
+        if (appContent) appContent.classList.add('hidden');
+        if (signOutBtn) signOutBtn.classList.add('hidden');
+        label.textContent = 'Sign in with Google';
+      }
+    }
+
+    async function fetchDriveEvents(accessToken, options = {}) {
+      const silent = Boolean(options && options.silent);
+      if (isSyncing) return;
+      isSyncing = true;
+      if (!silent) {
+        setAuthStatus('Loading your private events from Google Drive...', false);
+      }
+      try {
+        let targetFileId = DRIVE_FILE_ID;
+        let currentModTime = null;
+        try {
+          const listResp = await fetch(
+            "https://www.googleapis.com/drive/v3/files?q=name%3D%27gmail-daybook-events.json%27%20and%20trashed%3Dfalse&orderBy=modifiedTime%20desc&pageSize=1&fields=files(id,modifiedTime)",
+            { headers: { Authorization: `Bearer ${accessToken}` } }
+          );
+          if (listResp.ok) {
+            const listData = await listResp.json();
+            if (listData.files && listData.files.length > 0 && listData.files[0].id) {
+              targetFileId = listData.files[0].id;
+              currentModTime = listData.files[0].modifiedTime || null;
+            }
+          }
+        } catch (e) {}
+
+        const resp = await fetch(
+          `https://www.googleapis.com/drive/v3/files/${targetFileId}?alt=media`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (!resp.ok) {
+          if (resp.status === 401 || resp.status === 403) {
+            oauthAccessToken = null;
+            tokenExpiresAt = 0;
+            clearCachedToken();
+            stopAutoSync();
+            if (driveEvents.length > 0) {
+              updateAuthUI(true);
+              if (!silent) showToast('Session expired — tap Sign in to sync');
+            } else {
+              updateAuthUI(false);
+              setAuthStatus('Access denied or session expired. Sign in again with the Google account that owns this file.', true);
+            }
+            return;
+          }
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const data = await resp.json();
+        const fileChanged = Boolean(currentModTime && lastFileModifiedTime && currentModTime !== lastFileModifiedTime);
+        driveEvents = Array.isArray(data.events) ? data.events : [];
+        lastSyncAt = Date.now();
+        if (currentModTime) lastFileModifiedTime = currentModTime;
+        saveCachedDriveEvents(driveEvents, lastSyncAt, lastFileModifiedTime);
+        loadEvents();
+        renderAll();
+        updateAuthUI(true);
+        startAutoSync();
+        if (!silent || fileChanged) {
+          showToast(`Synced ${driveEvents.length} private events from Drive`);
+        }
+      } catch (err) {
+        if (!silent) {
+          setAuthStatus(`Could not load Drive file: ${err.message}`, true);
+          showToast('Drive sync failed');
+        }
+      } finally {
+        isSyncing = false;
+      }
+    }
+
+    function startGoogleSignIn() {
+      const clientId = getOAuthClientId();
+      if (!clientId) {
+        document.getElementById('clientConfigBox').classList.remove('hidden');
+        document.getElementById('inputOAuthClientId').focus();
+        setAuthStatus('Paste your Google Cloud OAuth 2.0 Web Client ID below first, then click Sign in with Google.', true);
+        return;
+      }
+      if (!window.google || !google.accounts || !google.accounts.oauth2) {
+        setAuthStatus('Google Sign-In library is still loading—please try again in a second.', true);
+        return;
+      }
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.readonly',
+        callback: (tokenResponse) => {
+          if (tokenResponse && tokenResponse.access_token) {
+            oauthAccessToken = tokenResponse.access_token;
+            const expiresInSec = Number(tokenResponse.expires_in) || 3600;
+            tokenExpiresAt = Date.now() + expiresInSec * 1000;
+            saveCachedToken(oauthAccessToken, tokenExpiresAt);
+            fetchDriveEvents(oauthAccessToken);
+          } else {
+            setAuthStatus('Sign-in was canceled or did not return a token.', true);
+          }
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: oauthAccessToken ? '' : 'select_account' });
+    }
+
+    function loadEvents() {
+      let customEvents = [];
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) customEvents = parsed;
+        }
+      } catch (e) {
+        customEvents = [];
+      }
+      state.events = [...driveEvents, ...customEvents];
+    }
+
+    function saveCustomEvents() {
+      const customOnly = state.events.filter(ev => ev.custom);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(customOnly));
+      } catch (e) {
+        // Ignore storage errors in restricted environments
+      }
+    }
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function toDateStr(year, month, day) {
+      return `${year}-${pad2(month + 1)}-${pad2(day)}`;
+    }
+
+    function parseDateStr(str) {
+      const [y, m, d] = str.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatLongDate(str) {
+      const d = parseDateStr(str);
+      return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+    }
+
+    function formatWeekday(str) {
+      const d = parseDateStr(str);
+      return d.toLocaleDateString('en-US', { weekday: 'long' });
+    }
+
+    function formatShortDate(str) {
+      const d = parseDateStr(str);
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    }
+
+    function shiftDate(str, deltaDays) {
+      const d = parseDateStr(str);
+      d.setDate(d.getDate() + deltaDays);
+      return toDateStr(d.getFullYear(), d.getMonth(), d.getDate());
+    }
+
+    function getFilteredEvents() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.events.filter(ev => {
+        if (state.activeCategory !== 'all' && ev.category !== state.activeCategory) return false;
+        if (!q) return true;
+        const haystack = [
+          ev.title,
+          ev.location || '',
+          ev.details || '',
+          ev.sourceSender || '',
+          ev.sourceSubject || '',
+          ev.category
+        ].join(' ').toLowerCase();
+        return haystack.includes(q);
+      });
+    }
+
+    function getEventsForDate(dateStr, eventPool) {
+      return eventPool.filter(ev => dateStr >= ev.startDate && dateStr <= ev.endDate);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderCategoryFilters() {
+      const container = document.getElementById('categoryFilters');
+      container.innerHTML = Object.entries(CATEGORIES).map(([key, cfg]) => {
+        const active = state.activeCategory === key;
+        const cls = active
+          ? 'bg-emerald-900 text-amber-100 border-emerald-900 shadow-xs'
+          : 'bg-white text-stone-600 border-stone-200 hover:bg-amber-50/70';
+        return `
+          <button type="button" data-cat="${key}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition ${cls}">
+            ${key !== 'all' ? `<span class="w-2 h-2 rounded-full ${cfg.dot}"></span>` : ''}
+            ${cfg.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderQuickMonthJumps() {
+      const container = document.getElementById('quickMonthJumps');
+      container.innerHTML = QUICK_MONTHS.map(qm => {
+        const isCurrent = state.viewYear === qm.year && state.viewMonth === qm.month;
+        const cls = isCurrent
+          ? 'bg-red-50 text-red-800 border-red-200 font-semibold'
+          : 'bg-stone-50 text-stone-600 border-stone-200/80 hover:bg-amber-50/70';
+        return `
+          <button type="button" data-jump-year="${qm.year}" data-jump-month="${qm.month}" class="px-2.5 py-1 rounded-md border text-xs transition ${cls}">
+            ${qm.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCalendar() {
+      const pool = getFilteredEvents();
+      const firstDay = new Date(state.viewYear, state.viewMonth, 1);
+      const startDow = firstDay.getDay();
+      const daysInMonth = new Date(state.viewYear, state.viewMonth + 1, 0).getDate();
+
+      const monthName = firstDay.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      document.getElementById('monthLabel').textContent = monthName;
+
+      const monthStartStr = toDateStr(state.viewYear, state.viewMonth, 1);
+      const monthEndStr = toDateStr(state.viewYear, state.viewMonth, daysInMonth);
+      const monthEvents = pool.filter(ev => ev.endDate >= monthStartStr && ev.startDate <= monthEndStr);
+      document.getElementById('monthEventCount').textContent = `${monthEvents.length} ${monthEvents.length === 1 ? 'event' : 'events'}`;
+
+      const grid = document.getElementById('calendarGrid');
+      const cells = [];
+
+      for (let i = 0; i < startDow; i++) {
+        cells.push('<div class="h-16 sm:h-20 rounded-xl bg-stone-50/60 border border-transparent"></div>');
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateStr = toDateStr(state.viewYear, state.viewMonth, day);
+        const dayEvents = getEventsForDate(dateStr, pool);
+        const isSelected = dateStr === state.selectedDate;
+        const isToday = dateStr === TODAY_STR;
+        const isChristmas = dateStr === CHRISTMAS_STR;
+
+        const dotsHtml = dayEvents.slice(0, 4).map(ev => {
+          const cat = CATEGORIES[ev.category] || CATEGORIES.school;
+          return `<span class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full ${cat.dot}" title="${escapeHtml(ev.title)}"></span>`;
+        }).join('');
+
+        const extraBadge = dayEvents.length > 4
+          ? `<span class="text-[10px] font-semibold text-stone-400 leading-none">+${dayEvents.length - 4}</span>`
+          : '';
+
+        const firstEventPreview = dayEvents.length > 0
+          ? `<div class="hidden sm:block text-[10px] leading-tight text-stone-600 truncate mt-1 font-medium">${escapeHtml(dayEvents[0].title)}</div>`
+          : '';
+
+        cells.push(`
+          <button
+            type="button"
+            data-date="${dateStr}"
+            class="day-cell ${isSelected ? 'selected' : ''} ${isToday ? 'today-cell' : ''} ${isChristmas ? 'xmas-cell' : ''} h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl border border-stone-200/80 text-left flex flex-col justify-between focus:outline-none focus:ring-2 focus:ring-red-600/35"
+          >
+            <div class="flex items-center justify-between w-full">
+              <span class="text-xs sm:text-sm font-semibold ${isToday ? 'bg-emerald-700 text-white w-6 h-6 rounded-full inline-flex items-center justify-center shadow-xs' : (isSelected ? 'text-red-700' : 'text-stone-700')}">${day}</span>
+              ${isChristmas ? '<span class="text-xs leading-none" title="Christmas Day">🎄</span>' : (dayEvents.length > 0 ? `<span class="text-[10px] font-semibold text-stone-400 sm:hidden">${dayEvents.length}</span>` : '')}
+            </div>
+            <div class="w-full">
+              ${firstEventPreview}
+              <div class="flex items-center gap-1 mt-1 flex-wrap">
+                ${dotsHtml}${extraBadge}
+              </div>
+            </div>
+          </button>
+        `);
+      }
+
+      grid.innerHTML = cells.join('');
+    }
+
+    function renderEventCard(ev, showDateBadge) {
+      const cat = CATEGORIES[ev.category] || CATEGORIES.school;
+      const isMultiDay = ev.startDate !== ev.endDate;
+      const dateSpanLabel = isMultiDay
+        ? `${formatShortDate(ev.startDate)} – ${formatShortDate(ev.endDate)}`
+        : formatShortDate(ev.startDate);
+
+      return `
+        <article class="rounded-xl border border-stone-200/90 bg-stone-50/50 hover:bg-white p-3.5 transition shadow-2xs">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cat.badge}">
+                <span class="w-1.5 h-1.5 rounded-full ${cat.dot}"></span>
+                ${cat.label}
+              </span>
+              <span class="text-xs font-medium text-stone-500">${escapeHtml(ev.time || 'All day')}</span>
+              ${showDateBadge ? `<button type="button" data-jump-date="${ev.startDate}" class="text-[11px] font-semibold text-red-700 hover:underline">${escapeHtml(dateSpanLabel)}</button>` : ''}
+            </div>
+            ${ev.custom ? `<button type="button" data-delete-id="${ev.id}" class="text-xs text-stone-400 hover:text-red-700 font-medium" title="Delete custom event">Remove</button>` : ''}
+          </div>
+
+          <h4 class="text-sm sm:text-[15px] font-semibold text-stone-900 mt-2 leading-snug">${escapeHtml(ev.title)}</h4>
+
+          ${ev.location ? `
+            <p class="text-xs text-stone-600 mt-1.5 flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-stone-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+              <span>${escapeHtml(ev.location)}</span>
+            </p>
+          ` : ''}
+
+          ${ev.details ? `<p class="text-xs sm:text-[13px] text-stone-600 mt-2 leading-relaxed">${escapeHtml(ev.details)}</p>` : ''}
+
+          <div class="mt-3 pt-2.5 border-t border-stone-200/70 flex items-center justify-between gap-2 text-[11px] text-stone-400">
+            <span class="truncate" title="${escapeHtml(ev.sourceSubject)}">
+              ${ev.custom ? 'Added manually' : `Gmail: ${escapeHtml(ev.sourceSender)} &middot; ${escapeHtml(ev.sourceSubject)}`}
+            </span>
+            ${isMultiDay && !showDateBadge ? `<span class="shrink-0 font-medium text-stone-500">${escapeHtml(dateSpanLabel)}</span>` : ''}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderPanel() {
+      const pool = getFilteredEvents();
+      const tabDay = document.getElementById('tabDay');
+      const tabUpcoming = document.getElementById('tabUpcoming');
+      const panelHeader = document.getElementById('panelHeader');
+      const listEl = document.getElementById('eventListContainer');
+
+      if (state.panelTab === 'day') {
+        tabDay.className = 'px-3.5 py-2 text-sm font-semibold border-b-2 border-red-700 text-red-800 transition';
+        tabUpcoming.className = 'px-3.5 py-2 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 transition';
+        panelHeader.classList.remove('hidden');
+
+        const dayEvents = getEventsForDate(state.selectedDate, pool);
+        const isToday = state.selectedDate === TODAY_STR;
+        const isChristmas = state.selectedDate === CHRISTMAS_STR;
+
+        let weekdayLabel = formatWeekday(state.selectedDate);
+        if (isToday) weekdayLabel += ' · Today';
+        if (isChristmas) weekdayLabel += ' · Merry Christmas 🎄';
+
+        document.getElementById('selectedWeekday').textContent = weekdayLabel;
+        document.getElementById('selectedDateHeading').textContent = formatLongDate(state.selectedDate);
+        document.getElementById('selectedDateSub').textContent = dayEvents.length === 0
+          ? 'Nothing found in Gmail for this day'
+          : `${dayEvents.length} ${dayEvents.length === 1 ? 'event' : 'events'} on this day`;
+
+        if (dayEvents.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-center py-10 px-4">
+              <div class="w-12 h-12 rounded-2xl bg-amber-50 text-red-700 border border-amber-200/70 flex items-center justify-center mx-auto mb-3 text-xl">
+                ❄️
+              </div>
+              <p class="text-sm font-semibold text-stone-700">Clear schedule</p>
+              <p class="text-xs text-stone-500 mt-1">No Gmail events match this date${state.activeCategory !== 'all' || state.searchQuery ? ' and current filter' : ''}.</p>
+              <button type="button" id="btnQuickAddForDay" class="mt-4 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-800 border border-red-200/70 text-xs font-semibold transition">
+                + Add event for ${formatShortDate(state.selectedDate)}
+              </button>
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = dayEvents.map(ev => renderEventCard(ev, false)).join('');
+        }
+      } else {
+        tabUpcoming.className = 'px-3.5 py-2 text-sm font-semibold border-b-2 border-red-700 text-red-800 transition';
+        tabDay.className = 'px-3.5 py-2 text-sm font-medium border-b-2 border-transparent text-stone-500 hover:text-stone-700 transition';
+        panelHeader.classList.add('hidden');
+
+        const upcoming = pool
+          .filter(ev => ev.endDate >= TODAY_STR)
+          .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+        if (upcoming.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-center py-10 px-4 text-sm text-stone-500">
+              No upcoming events match your current filter.
+            </div>
+          `;
+        } else {
+          listEl.innerHTML = upcoming.map(ev => renderEventCard(ev, true)).join('');
+        }
+      }
+    }
+
+    function renderAll() {
+      renderCategoryFilters();
+      renderQuickMonthJumps();
+      renderCalendar();
+      renderPanel();
+    }
+
+    function openAddModal(prefillDate) {
+      document.getElementById('inputTitle').value = '';
+      document.getElementById('inputStartDate').value = prefillDate || state.selectedDate;
+      document.getElementById('inputEndDate').value = prefillDate || state.selectedDate;
+      document.getElementById('inputTime').value = '';
+      document.getElementById('inputCategory').value = 'school';
+      document.getElementById('inputLocation').value = '';
+      document.getElementById('inputDetails').value = '';
+      document.getElementById('addEventModal').classList.remove('hidden');
+      document.getElementById('inputTitle').focus();
+    }
+
+    function closeAddModal() {
+      document.getElementById('addEventModal').classList.add('hidden');
+    }
+
+    function exportIcs() {
+      const pool = getFilteredEvents();
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Gmail Daybook//EN'
+      ];
+      pool.forEach(ev => {
+        const dtStart = ev.startDate.replace(/-/g, '');
+        const endPlusOne = shiftDate(ev.endDate, 1).replace(/-/g, '');
+        const summary = (ev.title || '').replace(/[,;\\]/g, ' ');
+        const desc = (ev.details || '').replace(/\n/g, ' ').replace(/[,;\\]/g, ' ');
+        const loc = (ev.location || '').replace(/[,;\\]/g, ' ');
+        lines.push('BEGIN:VEVENT');
+        lines.push(`UID:${ev.id}@gmail-daybook`);
+        lines.push(`DTSTART;VALUE=DATE:${dtStart}`);
+        lines.push(`DTEND;VALUE=DATE:${endPlusOne}`);
+        lines.push(`SUMMARY:${summary}`);
+        if (loc) lines.push(`LOCATION:${loc}`);
+        if (desc) lines.push(`DESCRIPTION:${desc}`);
+        lines.push('END:VEVENT');
+      });
+      lines.push('END:VCALENDAR');
+
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'gmail-daybook-calendar.ics';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${pool.length} events to .ics`);
+    }
+
+    function copySelectedDay() {
+      const pool = getFilteredEvents();
+      const dayEvents = getEventsForDate(state.selectedDate, pool);
+      const header = `${formatWeekday(state.selectedDate)}, ${formatLongDate(state.selectedDate)}`;
+      const body = dayEvents.length === 0
+        ? 'No Gmail events scheduled.'
+        : dayEvents.map(ev => `- [${ev.time || 'All day'}] ${ev.title}${ev.location ? ` (${ev.location})` : ''}`).join('\n');
+      const text = `${header}\n${body}`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast('Copied day summary to clipboard');
+        }).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied day summary to clipboard');
+      } catch (e) {
+        showToast('Unable to copy automatically');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function bindEvents() {
+      document.getElementById('btnGoogleAuth').addEventListener('click', () => {
+        if (oauthAccessToken && (!tokenExpiresAt || Date.now() < tokenExpiresAt - 60000)) {
+          fetchDriveEvents(oauthAccessToken);
+        } else {
+          oauthAccessToken = null;
+          tokenExpiresAt = 0;
+          clearCachedToken();
+          startGoogleSignIn();
+        }
+      });
+
+      document.getElementById('btnSignOut').addEventListener('click', signOutAndClearCache);
+
+      document.getElementById('btnGateSignIn').addEventListener('click', startGoogleSignIn);
+
+      document.getElementById('btnToggleClientConfig').addEventListener('click', () => {
+        const box = document.getElementById('clientConfigBox');
+        const input = document.getElementById('inputOAuthClientId');
+        box.classList.toggle('hidden');
+        if (!box.classList.contains('hidden')) {
+          input.value = getOAuthClientId();
+          input.focus();
+        }
+      });
+
+      document.getElementById('btnSaveClientId').addEventListener('click', () => {
+        const val = document.getElementById('inputOAuthClientId').value.trim();
+        if (!val) {
+          setAuthStatus('Please enter a valid OAuth 2.0 Web Client ID.', true);
+          return;
+        }
+        try {
+          localStorage.setItem(CLIENT_ID_STORAGE_KEY, val);
+        } catch (e) {}
+        document.getElementById('clientConfigBox').classList.add('hidden');
+        setAuthStatus('Client ID saved. Click "Sign in with Google" to load your private calendar.', false);
+        showToast('Saved OAuth Client ID');
+      });
+
+      document.getElementById('btnToggleLights').addEventListener('click', () => {
+        state.lightsOn = !state.lightsOn;
+        document.body.classList.toggle('lights-off', !state.lightsOn);
+        document.getElementById('lightsToggleLabel').textContent = state.lightsOn ? 'Lights On' : 'Lights Off';
+        const dot = document.getElementById('lightsToggleDot');
+        dot.className = state.lightsOn
+          ? 'w-2 h-2 rounded-full bg-amber-300 shadow-[0_0_6px_#fcd34d]'
+          : 'w-2 h-2 rounded-full bg-stone-500';
+      });
+
+      document.getElementById('btnPrevMonth').addEventListener('click', () => {
+        state.viewMonth -= 1;
+        if (state.viewMonth < 0) {
+          state.viewMonth = 11;
+          state.viewYear -= 1;
+        }
+        renderAll();
+      });
+
+      document.getElementById('btnNextMonth').addEventListener('click', () => {
+        state.viewMonth += 1;
+        if (state.viewMonth > 11) {
+          state.viewMonth = 0;
+          state.viewYear += 1;
+        }
+        renderAll();
+      });
+
+      document.getElementById('btnToday').addEventListener('click', () => {
+        const d = parseDateStr(TODAY_STR);
+        state.viewYear = d.getFullYear();
+        state.viewMonth = d.getMonth();
+        state.selectedDate = TODAY_STR;
+        state.panelTab = 'day';
+        renderAll();
+      });
+
+      document.getElementById('quickMonthJumps').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-jump-year]');
+        if (!btn) return;
+        state.viewYear = Number(btn.dataset.jumpYear);
+        state.viewMonth = Number(btn.dataset.jumpMonth);
+        renderAll();
+      });
+
+      document.getElementById('calendarGrid').addEventListener('click', e => {
+        const cell = e.target.closest('button[data-date]');
+        if (!cell) return;
+        state.selectedDate = cell.dataset.date;
+        state.panelTab = 'day';
+        renderAll();
+      });
+
+      document.getElementById('categoryFilters').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-cat]');
+        if (!btn) return;
+        state.activeCategory = btn.dataset.cat;
+        renderAll();
+      });
+
+      const searchInput = document.getElementById('searchInput');
+      const btnClearSearch = document.getElementById('btnClearSearch');
+      searchInput.addEventListener('input', () => {
+        state.searchQuery = searchInput.value;
+        btnClearSearch.classList.toggle('hidden', !state.searchQuery);
+        renderAll();
+      });
+
+      btnClearSearch.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        btnClearSearch.classList.add('hidden');
+        renderAll();
+      });
+
+      document.getElementById('tabDay').addEventListener('click', () => {
+        state.panelTab = 'day';
+        renderPanel();
+      });
+
+      document.getElementById('tabUpcoming').addEventListener('click', () => {
+        state.panelTab = 'upcoming';
+        renderPanel();
+      });
+
+      document.getElementById('btnPrevDay').addEventListener('click', () => {
+        state.selectedDate = shiftDate(state.selectedDate, -1);
+        const d = parseDateStr(state.selectedDate);
+        state.viewYear = d.getFullYear();
+        state.viewMonth = d.getMonth();
+        renderAll();
+      });
+
+      document.getElementById('btnNextDay').addEventListener('click', () => {
+        state.selectedDate = shiftDate(state.selectedDate, 1);
+        const d = parseDateStr(state.selectedDate);
+        state.viewYear = d.getFullYear();
+        state.viewMonth = d.getMonth();
+        renderAll();
+      });
+
+      document.getElementById('eventListContainer').addEventListener('click', e => {
+        const jumpBtn = e.target.closest('button[data-jump-date]');
+        if (jumpBtn) {
+          state.selectedDate = jumpBtn.dataset.jumpDate;
+          const d = parseDateStr(state.selectedDate);
+          state.viewYear = d.getFullYear();
+          state.viewMonth = d.getMonth();
+          state.panelTab = 'day';
+          renderAll();
+          return;
+        }
+        const delBtn = e.target.closest('button[data-delete-id]');
+        if (delBtn) {
+          const id = delBtn.dataset.deleteId;
+          state.events = state.events.filter(ev => ev.id !== id);
+          saveCustomEvents();
+          renderAll();
+          showToast('Removed custom event');
+          return;
+        }
+        if (e.target.closest('#btnQuickAddForDay')) {
+          openAddModal(state.selectedDate);
+        }
+      });
+
+      document.getElementById('btnAddEvent').addEventListener('click', () => openAddModal(state.selectedDate));
+      document.getElementById('btnCloseModal').addEventListener('click', closeAddModal);
+      document.getElementById('btnCancelModal').addEventListener('click', closeAddModal);
+      document.getElementById('addEventModal').addEventListener('click', e => {
+        if (e.target === e.currentTarget) closeAddModal();
+      });
+
+      document.getElementById('addEventForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const title = document.getElementById('inputTitle').value.trim();
+        const startDate = document.getElementById('inputStartDate').value;
+        let endDate = document.getElementById('inputEndDate').value || startDate;
+        if (endDate < startDate) endDate = startDate;
+        const time = document.getElementById('inputTime').value.trim() || 'All day';
+        const category = document.getElementById('inputCategory').value;
+        const location = document.getElementById('inputLocation').value.trim();
+        const details = document.getElementById('inputDetails').value.trim();
+
+        if (!title || !startDate) return;
+
+        state.events.push({
+          id: 'custom-' + Date.now(),
+          title,
+          startDate,
+          endDate,
+          time,
+          category,
+          location,
+          sourceSender: 'Manual',
+          sourceSubject: 'Added in Gmail Daybook',
+          details,
+          custom: true
+        });
+        saveCustomEvents();
+        state.selectedDate = startDate;
+        const d = parseDateStr(startDate);
+        state.viewYear = d.getFullYear();
+        state.viewMonth = d.getMonth();
+        state.panelTab = 'day';
+        closeAddModal();
+        renderAll();
+        showToast('Added event to calendar');
+      });
+
+      document.getElementById('btnExportIcs').addEventListener('click', exportIcs);
+      document.getElementById('btnCopyDay').addEventListener('click', copySelectedDay);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState !== 'visible') return;
+        if (!oauthAccessToken) return;
+        if (tokenExpiresAt && Date.now() >= tokenExpiresAt - 60000) {
+          oauthAccessToken = null;
+          tokenExpiresAt = 0;
+          clearCachedToken();
+          stopAutoSync();
+          const label = document.getElementById('authBtnLabel');
+          if (label) label.textContent = '↻ Sign in to sync';
+          return;
+        }
+        if (Date.now() - lastSyncAt >= VISIBILITY_SYNC_DEBOUNCE_MS) {
+          fetchDriveEvents(oauthAccessToken, { silent: true });
+        }
+      });
+    }
+
+    function restoreSessionOnLoad() {
+      const hasCachedEvents = restoreCachedDriveEvents();
+      const cachedTok = restoreCachedToken();
+      if (cachedTok) {
+        oauthAccessToken = cachedTok.accessToken;
+        tokenExpiresAt = Number(cachedTok.expiresAt) || 0;
+      }
+      loadEvents();
+      if (hasCachedEvents || oauthAccessToken) {
+        updateAuthUI(true);
+      } else {
+        updateAuthUI(false);
+      }
+      renderAll();
+      if (oauthAccessToken) {
+        startAutoSync();
+        fetchDriveEvents(oauthAccessToken, { silent: true });
+      }
+    }
+
+    renderChristmasLights();
+    renderSnowflakes();
+    bindEvents();
+    restoreSessionOnLoad();
+  </script>
+</body>
+</html>
