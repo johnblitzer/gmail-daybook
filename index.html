@@ -426,8 +426,8 @@
         <div id="panelHeader" class="px-5 py-4 border-b border-stone-100 bg-white">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <p id="selectedWeekday" class="text-xs font-semibold uppercase tracking-wider text-red-700">Saturday</p>
-              <h3 id="selectedDateHeading" class="font-festive text-xl font-bold text-emerald-950">December 19, 2026</h3>
+              <p id="selectedWeekday" class="text-xs font-semibold uppercase tracking-wider text-red-700">Today</p>
+              <h3 id="selectedDateHeading" class="font-festive text-xl font-bold text-emerald-950"></h3>
             </div>
             <div class="flex items-center gap-1">
               <button id="btnPrevDay" type="button" class="p-1.5 rounded-lg border border-stone-200 hover:bg-amber-50 text-stone-600" aria-label="Previous day">
@@ -438,7 +438,7 @@
               </button>
             </div>
           </div>
-          <p id="selectedDateSub" class="text-xs text-stone-500 mt-1">1 item scheduled</p>
+          <p id="selectedDateSub" class="text-xs text-stone-500 mt-1"></p>
         </div>
 
         <!-- Event List -->
@@ -509,7 +509,15 @@
   <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-xl bg-emerald-950 text-amber-100 border border-amber-400/30 text-sm font-medium shadow-lg"></div>
 
   <script>
-    const TODAY_STR = '2026-12-19';
+    function getLocalTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    let TODAY_STR = getLocalTodayStr();
     const CHRISTMAS_STR = '2026-12-25';
     const STORAGE_KEY = 'gmail_daybook_custom_events_v1';
 
@@ -537,9 +545,10 @@
       { label: 'Apr 2027', year: 2027, month: 3 }
     ];
 
+    const _initialToday = new Date();
     const state = {
-      viewYear: 2026,
-      viewMonth: 11,
+      viewYear: _initialToday.getFullYear(),
+      viewMonth: _initialToday.getMonth(),
       selectedDate: TODAY_STR,
       activeCategory: 'all',
       searchQuery: '',
@@ -1287,6 +1296,7 @@
       });
 
       document.getElementById('btnToday').addEventListener('click', () => {
+        TODAY_STR = getLocalTodayStr();
         const d = parseDateStr(TODAY_STR);
         state.viewYear = d.getFullYear();
         state.viewMonth = d.getMonth();
@@ -1431,8 +1441,26 @@
       document.getElementById('btnExportIcs').addEventListener('click', exportIcs);
       document.getElementById('btnCopyDay').addEventListener('click', copySelectedDay);
 
+      function syncTodayIfChanged() {
+        const currentToday = getLocalTodayStr();
+        if (currentToday === TODAY_STR) return;
+        const prevToday = TODAY_STR;
+        TODAY_STR = currentToday;
+        if (state.selectedDate === prevToday) {
+          const d = parseDateStr(TODAY_STR);
+          state.viewYear = d.getFullYear();
+          state.viewMonth = d.getMonth();
+          state.selectedDate = TODAY_STR;
+        }
+        renderAll();
+      }
+
+      setInterval(syncTodayIfChanged, 60 * 1000);
+      window.addEventListener('focus', syncTodayIfChanged);
+
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState !== 'visible') return;
+        syncTodayIfChanged();
         if (!oauthAccessToken) return;
         if (tokenExpiresAt && Date.now() >= tokenExpiresAt - 60000) {
           oauthAccessToken = null;
